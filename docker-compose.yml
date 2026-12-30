@@ -1,0 +1,31 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      SERVE_STATIC_WEB: "true"
+      SQLITE_DB_PATH: /app/data/moderation.db
+      API_PORT: 4000
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./data:/app/data
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    restart: unless-stopped
+    depends_on:
+      - api
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      BOT_HTTP_API_URL: http://api:4000
+      BOT_WS_API_URL: ws://api:4000/ws/bot

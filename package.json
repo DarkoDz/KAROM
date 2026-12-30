@@ -1,0 +1,24 @@
+{
+  "name": "ai-league-moderation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Integrated AI Discord League Moderation Platform (Discord Bot, AI Engine, Backend API, SQLite Database, and Dark Web Control Center)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@league-mod/api run dev",
+    "dev:bot": "npm --workspace=@league-mod/bot run dev",
+    "dev:web": "npm --workspace=@league-mod/web run dev",
+    "build": "npm --workspace=@league-mod/shared run build && npm --workspace=@league-mod/api run build && npm --workspace=@league-mod/bot run build && npm --workspace=@league-mod/web run build",
+    "start:api": "npm --workspace=@league-mod/api run start",
+    "start:bot": "npm --workspace=@league-mod/bot run start",
+    "migrate": "npm --workspace=@league-mod/api run migrate",
+    "check": "node scripts/healthcheck.mjs",
+    "test": "npm --workspace=@league-mod/shared run test && npm --workspace=@league-mod/api run test && npm --workspace=@league-mod/bot run test"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

@@ -1,0 +1,33 @@
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/
+COPY apps/api/package.json apps/api/
+COPY apps/bot/package.json apps/bot/
+COPY apps/web/package.json apps/web/
+
+RUN npm ci
+
+COPY packages/shared packages/shared
+COPY apps/bot apps/bot
+
+RUN npm --workspace=@league-mod/shared run build \
+  && npm --workspace=@league-mod/bot run build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/
+COPY apps/api/package.json apps/api/
+COPY apps/bot/package.json apps/bot/
+COPY apps/web/package.json apps/web/
+
+RUN npm ci --omit=dev
+
+COPY --from=builder /app/packages/shared/dist packages/shared/dist
+COPY --from=builder /app/apps/bot/dist apps/bot/dist
+
+CMD ["node", "apps/bot/dist/index.js"]

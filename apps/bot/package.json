@@ -1,0 +1,25 @@
+{
+  "name": "@league-mod/bot",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "node --test dist/tests/*.test.js"
+  },
+  "dependencies": {
+    "@league-mod/shared": "1.0.0",
+    "discord.js": "^14.18.0",
+    "dotenv": "^16.4.7",
+    "ws": "^8.18.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/ws": "^8.18.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
