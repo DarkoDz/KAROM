@@ -68,7 +68,7 @@ export function createDashboardRoutes(deps: {
     req: import('express').Request,
     res: import('express').Response,
     serverId: string,
-    allowedRoles?: Array<'OWNER' | 'ADMIN' | 'MODERATOR'>
+    allowedRoles?: string[]
   ): boolean => {
     const serverRole = req.admin ? deps.authRepo.getRoleForServer(req.admin, serverId) : null;
     if (!serverRole || (allowedRoles && !allowedRoles.includes(serverRole))) {
