@@ -230,6 +230,10 @@ async function processCommand(cmd: BotCommand): Promise<void> {
           reason: p.reason,
           caseNumber: p.caseNumber,
           ruleName: p.ruleName ?? undefined,
+          moderatorName: p.moderatorName ?? null,
+          embedTemplate: currentEmbedTemplates.find(
+            (template) => template.templateKey === (p.actionType === 'TIMEOUT' ? 'TIMEOUT' : 'WARNING')
+          ) ?? null,
           language: lang,
         }),
       });
