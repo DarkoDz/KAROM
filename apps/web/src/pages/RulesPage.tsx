@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { History, Pencil, Plus, Power, Trash2, X } from 'lucide-react';
+import { History, Pencil, Plus, Power, RefreshCw, Trash2, X } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useLanguage } from '../contexts/LanguageContext.tsx';
@@ -27,6 +27,7 @@ export function RulesPage() {
   const [policies, setPolicies] = useState<PunishmentPolicy[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [restoringOfficialRules, setRestoringOfficialRules] = useState(false);
   const [editingRule, setEditingRule] = useState<Rule | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [versionsModal, setVersionsModal] = useState<{
@@ -67,6 +68,26 @@ export function RulesPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const restoreOfficialRules = async () => {
+    const confirmed = window.confirm(
+      'Restore the 14 official server rules and their reference punishments? Existing official rules with matching codes will be refreshed; custom rules and historical cases will be preserved. All punishments remain advisory and require human review.'
+    );
+    if (!confirmed) return;
+
+    setRestoringOfficialRules(true);
+    setError(null);
+    try {
+      await apiRequest<{ rules: Rule[] }>('/rules/restore-defaults', {
+        method: 'POST',
+      });
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to restore official rules');
+    } finally {
+      setRestoringOfficialRules(false);
+    }
+  };
 
   const openCreateModal = () => {
     setEditingRule(null);
@@ -192,8 +213,17 @@ export function RulesPage() {
         </div>
 
         {canEditConfig && (
-          <button
-            onClick={openCreateModal}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => void restoreOfficialRules()}
+              disabled={restoringOfficialRules}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/[0.12] bg-white/[0.04] text-zinc-200 text-sm font-medium hover:bg-white/[0.08] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${restoringOfficialRules ? 'animate-spin' : ''}`} />
+              <span>{restoringOfficialRules ? t('جاري استعادة القوانين...', 'Restoring rules...') : t('استعادة القوانين الرسمية الـ14', 'Restore 14 Official Rules')}</span>
+            </button>
+            <button
+              onClick={openCreateModal}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-zinc-950 text-sm font-medium hover:bg-zinc-200 transition-colors"
           >
             <Plus className="w-4 h-4" />
