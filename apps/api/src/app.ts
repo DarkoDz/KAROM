@@ -193,10 +193,12 @@ export function createApp(options: {
         ? req.headers['x-server-id'].trim()
         : configRepo.getPrimaryServerId(env.discordGuildId);
 
-    if (!req.admin || !authRepo.getRoleForServer(req.admin, requested)) {
+    const serverRole = req.admin ? authRepo.getRoleForServer(req.admin, requested) : null;
+    if (!serverRole) {
       res.status(403).json({ error: 'Access denied: you are not authorized for this Discord server.' });
       return;
     }
+    req.serverRole = serverRole;
     next();
   };
 
