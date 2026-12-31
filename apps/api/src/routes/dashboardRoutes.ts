@@ -162,8 +162,8 @@ data: ${JSON.stringify({ ok: true, serverId })}
       return;
     }
     const before = deps.ruleRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Rule not found' });
+    if (!before || !canAccessServer(req, res, before.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
       return;
     }
     try {
@@ -189,8 +189,8 @@ data: ${JSON.stringify({ ok: true, serverId })}
 
   router.delete('/rules/:id', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const before = deps.ruleRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Rule not found' });
+    if (!before || !canAccessServer(req, res, before.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
       return;
     }
     deps.ruleRepo.deleteOrArchive(req.params.id);
@@ -210,6 +210,11 @@ data: ${JSON.stringify({ ok: true, serverId })}
   });
 
   router.get('/rules/:id/versions', (req, res) => {
+    const rule = deps.ruleRepo.getById(req.params.id);
+    if (!rule || !canAccessServer(req, res, rule.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
+      return;
+    }
     const versions = deps.ruleRepo.getVersions(req.params.id);
     res.json({ versions });
   });
@@ -375,8 +380,8 @@ data: ${JSON.stringify({ ok: true, serverId })}
       return;
     }
     const before = deps.policyRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Punishment policy not found' });
+    if (!before || !canAccessServer(req, res, before.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Punishment policy not found' });
       return;
     }
     const policy = deps.policyRepo.update(req.params.id, parsed.data);
@@ -398,8 +403,8 @@ data: ${JSON.stringify({ ok: true, serverId })}
 
   router.delete('/punishments/:id', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const before = deps.policyRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Punishment policy not found' });
+    if (!before || !canAccessServer(req, res, before.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Punishment policy not found' });
       return;
     }
     try {
