@@ -766,7 +766,18 @@ memoryMonitor.unref();
 
 client.on(Events.GuildMemberAdd, async (member) => {
   if (member.user.bot) return;
-  if (currentBotConfig && member.guild.id !== currentBotConfig.serverId) return;
+  if (currentBotConfig && member.guild.id !== currentBotConfig.serverId) {
+    console.warn('[welcome] Ignored member join for a different server', {
+      eventServerId: member.guild.id,
+      configuredServerId: currentBotConfig.serverId,
+    });
+    return;
+  }
+
+  console.info('[welcome] Member join event received', {
+    serverId: member.guild.id,
+    channelConfigurationLoaded: Boolean(currentBotConfig),
+  });
 
   try {
     const result = await apiClient.submitMemberJoin({
@@ -799,6 +810,13 @@ client.on(Events.GuildMemberAdd, async (member) => {
 
     // Welcome onboarding message
     const w = result.welcomeConfig;
+    console.info('[welcome] Configuration received from API', {
+      serverId: member.guild.id,
+      enabled: Boolean(w?.enabled),
+      channelConfigured: Boolean(w?.channelId),
+      sendDm: Boolean(w?.sendDm),
+      autoRoleConfigured: Boolean(w?.autoRoleId),
+    });
     if (w?.enabled) {
       const formatMsg = (tpl: string) =>
         tpl
@@ -831,17 +849,66 @@ client.on(Events.GuildMemberAdd, async (member) => {
       }
 
       if (w.channelId) {
-        const ch = await member.guild.channels.fetch(w.channelId).catch(() => null);
-        if (ch && ch.isTextBased()) {
-          await ch.send({ content: `<@${member.id}>`, embeds: [welcomeEmbed] }).catch(() => null);
+        const ch = await member.guild.channels.fetch(w.channelId).catch((err) => {
+          console.warn('[welcome] Could not fetch configured welcome channel', {
+            serverId: member.guild.id,
+            channelId: w.channelId,
+            error: err instanceof Error ? err.message : String(err),
+          });
+          return null;
+        });
+        if (!ch) {
+          console.warn('[welcome] Configured welcome channel was not found or is inaccessible', {
+            serverId: member.guild.id,
+            channelId: w.channelId,
+          });
+        } else if (!ch.isTextBased() || !('send' in ch)) {
+          console.warn('[welcome] Configured welcome channel cannot receive messages', {
+            serverId: member.guild.id,
+            channelId: w.channelId,
+            channelType: ch.type,
+          });
+        } else {
+          try {
+            await ch.send({ content: `<@${member.id}>`, embeds: [welcomeEmbed] });
+            console.info('[welcome] Welcome message sent', {
+              serverId: member.guild.id,
+              channelId: w.channelId,
+              memberId: member.id,
+            });
+          } catch (err) {
+            console.error('[welcome] Failed to send welcome message; check View Channel, Send Messages and Embed Links permissions', {
+              serverId: member.guild.id,
+              channelId: w.channelId,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          }
         }
+      } else {
+        console.warn('[welcome] Welcome is enabled but no channel is configured', {
+          serverId: member.guild.id,
+        });
       }
       if (w.sendDm) {
-        await member.send({ embeds: [welcomeEmbed] }).catch(() => null);
+        await member.send({ embeds: [welcomeEmbed] }).catch((err) => {
+          console.warn('[welcome] Could not send welcome DM', {
+            memberId: member.id,
+            error: err instanceof Error ? err.message : String(err),
+          });
+          return null;
+        });
       }
       if (w.autoRoleId) {
-        await member.roles.add(w.autoRoleId).catch(() => null);
+        await member.roles.add(w.autoRoleId).catch((err) => {
+          console.warn('[welcome] Could not assign configured auto-role', {
+            serverId: member.guild.id,
+            roleId: w.autoRoleId,
+            error: err instanceof Error ? err.message : String(err),
+          });
+          return null;
+        });
       }
+    }
     }
   } catch (err) {
     console.warn('[bot] GuildMemberAdd handler error:', err instanceof Error ? err.message : err);
