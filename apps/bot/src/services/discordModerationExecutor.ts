@@ -351,6 +351,8 @@ export async function sendPublicModerationNotice(
     reason: string;
     durationMinutes?: number | null;
     caseNumber?: string | null;
+    moderatorName?: string | null;
+    embedTemplate?: EmbedTemplate | null;
     language?: SystemLanguage;
   }
 ): Promise<boolean> {
@@ -384,21 +386,41 @@ export async function sendPublicModerationNotice(
       return false;
     }
 
-    const card = buildPublicModerationCard({
-      discordUserId: params.discordUserId,
-      discordUsername: params.discordUsername,
-      actionType: params.actionType,
-      reason: params.reason,
-      durationMinutes: params.durationMinutes,
-      caseNumber: params.caseNumber,
-      language: params.language,
-    });
-
-    await (ch as unknown as { send: (payload: unknown) => Promise<unknown> }).send({
-      components: [card],
-      flags: MessageFlags.IsComponentsV2,
-      allowedMentions: { parse: [] },
-    });
+    const template = params.embedTemplate;
+    if (template?.enabled && (params.actionType === 'WARNING' || params.actionType === 'TIMEOUT')) {
+      const duration =
+        params.durationMinutes && params.durationMinutes > 0
+          ? formatDuration(params.durationMinutes, params.language === 'en' ? 'en' : 'ar')
+          : '';
+      const custom = buildCustomTemplateDiscordEmbed(template, {
+        user: params.discordUsername ? `<@${params.discordUserId}> (${params.discordUsername})` : `<@${params.discordUserId}>`,
+        case_number: params.caseNumber ?? '',
+        reason: params.reason,
+        admin: params.moderatorName ?? '',
+        server: guild.name,
+        duration,
+      });
+      await (ch as unknown as { send: (payload: unknown) => Promise<unknown> }).send({
+        content: custom.content,
+        embeds: [custom.embed],
+        allowedMentions: { parse: [] },
+      });
+    } else {
+      const card = buildPublicModerationCard({
+        discordUserId: params.discordUserId,
+        discordUsername: params.discordUsername,
+        actionType: params.actionType,
+        reason: params.reason,
+        durationMinutes: params.durationMinutes,
+        caseNumber: params.caseNumber,
+        language: params.language,
+      });
+      await (ch as unknown as { send: (payload: unknown) => Promise<unknown> }).send({
+        components: [card],
+        flags: MessageFlags.IsComponentsV2,
+        allowedMentions: { parse: [] },
+      });
+    }
     sentPublicNotices.add(dedupeKey);
     if (sentPublicNotices.size > 500) {
       const oldest = sentPublicNotices.values().next().value;
@@ -476,6 +498,8 @@ export async function executeDiscordPunishment(
     reason: string;
     caseNumber?: string;
     ruleName?: string;
+    moderatorName?: string | null;
+    embedTemplate?: EmbedTemplate | null;
     language?: SystemLanguage;
   }
 ): Promise<{ success: boolean; discordReferenceId?: string | null; errorMessage?: string }> {
@@ -600,6 +624,8 @@ export async function executeDiscordPunishment(
       reason: params.reason,
       durationMinutes: params.durationMinutes,
       caseNumber: params.caseNumber,
+      moderatorName: params.moderatorName,
+      embedTemplate: params.embedTemplate,
       language,
     });
   }
