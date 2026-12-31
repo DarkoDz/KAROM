@@ -227,8 +227,9 @@ export function RulesPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-zinc-950 text-sm font-medium hover:bg-zinc-200 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Rule</span>
-          </button>
+              <span>Add Rule</span>
+            </button>
+          </div>
         )}
       </div>
 
