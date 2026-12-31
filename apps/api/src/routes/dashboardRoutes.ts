@@ -64,14 +64,27 @@ export function createDashboardRoutes(deps: {
     return serverId;
   };
 
+  const canAccessServer = (req: import('express').Request, res: import('express').Response, serverId: string): boolean => {
+    if (!req.admin || !deps.authRepo.getRoleForServer(req.admin, serverId)) {
+      res.status(404).json({ error: 'Resource not found.' });
+      return false;
+    }
+    return true;
+  };
+
   // --- Real-time Dashboard Event Stream (SSE) ---
   router.get('/stream', (req, res) => {
+    const serverId = getServerId(req);
+    if (!canAccessServer(req, res, serverId)) return;
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders();
-    res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
-    deps.botBridge.addSseClient(res);
+    res.write(`event: connected
+data: ${JSON.stringify({ ok: true, serverId })}
+
+`);
+    deps.botBridge.addSseClient(res, serverId);
   });
 
   // --- A. Overview ---
@@ -427,8 +440,8 @@ export function createDashboardRoutes(deps: {
 
   router.get('/cases/:id', (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
     const actions = deps.caseRepo.listActionsForCase(moderationCase.id);
@@ -438,8 +451,8 @@ export function createDashboardRoutes(deps: {
 
   router.post('/cases/:id/review', deps.requireRole('OWNER', 'ADMIN', 'MODERATOR'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
     const parsed = reviewCaseSchema.safeParse(req.body);
@@ -606,8 +619,8 @@ export function createDashboardRoutes(deps: {
 
   router.post('/cases/:id/reverse', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
 
@@ -666,8 +679,8 @@ export function createDashboardRoutes(deps: {
 
   router.post('/cases/:id/notes', deps.requireRole('OWNER', 'ADMIN', 'MODERATOR'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
     const parsed = createCaseNoteSchema.safeParse(req.body);
