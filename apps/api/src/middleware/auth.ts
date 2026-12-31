@@ -9,6 +9,7 @@ declare global {
   namespace Express {
     interface Request {
       admin?: Administrator;
+      serverRole?: AdminRole;
       csrfToken?: string;
       sessionRawToken?: string;
     }
@@ -55,7 +56,8 @@ export function createAuthMiddleware(authRepo: AuthRepository, botBridge: BotBri
         res.status(401).json({ error: 'Authentication required' });
         return;
       }
-      if (!allowedRoles.includes(req.admin.role)) {
+      const effectiveRole = req.serverRole ?? req.admin.role;
+      if (!allowedRoles.includes(effectiveRole)) {
         res.status(403).json({
           error: `Insufficient permissions. Required role: ${allowedRoles.join(' or ')}`,
         });
