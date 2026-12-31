@@ -64,8 +64,14 @@ export function createDashboardRoutes(deps: {
     return serverId;
   };
 
-  const canAccessServer = (req: import('express').Request, res: import('express').Response, serverId: string): boolean => {
-    if (!req.admin || !deps.authRepo.getRoleForServer(req.admin, serverId)) {
+  const canAccessServer = (
+    req: import('express').Request,
+    res: import('express').Response,
+    serverId: string,
+    allowedRoles?: Array<'OWNER' | 'ADMIN' | 'MODERATOR'>
+  ): boolean => {
+    const serverRole = req.admin ? deps.authRepo.getRoleForServer(req.admin, serverId) : null;
+    if (!serverRole || (allowedRoles && !allowedRoles.includes(serverRole))) {
       res.status(404).json({ error: 'Resource not found.' });
       return false;
     }
@@ -162,7 +168,7 @@ data: ${JSON.stringify({ ok: true, serverId })}
       return;
     }
     const before = deps.ruleRepo.getById(req.params.id);
-    if (!before || !canAccessServer(req, res, before.serverId)) {
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
       if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
       return;
     }
@@ -189,7 +195,7 @@ data: ${JSON.stringify({ ok: true, serverId })}
 
   router.delete('/rules/:id', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const before = deps.ruleRepo.getById(req.params.id);
-    if (!before || !canAccessServer(req, res, before.serverId)) {
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
       if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
       return;
     }
@@ -380,7 +386,7 @@ data: ${JSON.stringify({ ok: true, serverId })}
       return;
     }
     const before = deps.policyRepo.getById(req.params.id);
-    if (!before || !canAccessServer(req, res, before.serverId)) {
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
       if (!res.headersSent) res.status(404).json({ error: 'Punishment policy not found' });
       return;
     }
@@ -403,7 +409,7 @@ data: ${JSON.stringify({ ok: true, serverId })}
 
   router.delete('/punishments/:id', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const before = deps.policyRepo.getById(req.params.id);
-    if (!before || !canAccessServer(req, res, before.serverId)) {
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
       if (!res.headersSent) res.status(404).json({ error: 'Punishment policy not found' });
       return;
     }
@@ -456,7 +462,7 @@ data: ${JSON.stringify({ ok: true, serverId })}
 
   router.post('/cases/:id/review', deps.requireRole('OWNER', 'ADMIN', 'MODERATOR'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId, ['OWNER', 'ADMIN', 'MODERATOR'])) {
       if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
@@ -624,7 +630,7 @@ data: ${JSON.stringify({ ok: true, serverId })}
 
   router.post('/cases/:id/reverse', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId, ['OWNER', 'ADMIN'])) {
       if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
@@ -684,7 +690,7 @@ data: ${JSON.stringify({ ok: true, serverId })}
 
   router.post('/cases/:id/notes', deps.requireRole('OWNER', 'ADMIN', 'MODERATOR'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId, ['OWNER', 'ADMIN', 'MODERATOR'])) {
       if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
