@@ -179,7 +179,7 @@ data: ${JSON.stringify(data)}
       clearInterval(this.pingTimer);
       this.pingTimer = null;
     }
-    for (const client of this.sseClients) {
+    for (const [client] of this.sseClients) {
       client.end();
     }
     this.sseClients.clear();
