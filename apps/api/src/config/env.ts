@@ -36,6 +36,7 @@ export interface AppEnv {
   openaiApiKey: string;
   geminiApiKey: string;
   anthropicApiKey: string;
+  groqApiKey: string;
   customAiApiKey: string;
   customAiBaseUrl: string;
 }
@@ -77,6 +78,7 @@ export function loadEnv(): AppEnv {
     openaiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
     geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
     anthropicApiKey: (process.env.ANTHROPIC_API_KEY || '').trim(),
+    groqApiKey: (process.env.GROQ_API_KEY || '').trim(),
     customAiApiKey: (process.env.CUSTOM_AI_API_KEY || '').trim(),
     customAiBaseUrl: (process.env.CUSTOM_AI_BASE_URL || '').trim(),
   };
@@ -87,6 +89,7 @@ export function getProviderKeyAvailability(env: AppEnv): Record<AiProvider, bool
     openai: Boolean(env.openaiApiKey),
     gemini: Boolean(env.geminiApiKey),
     anthropic: Boolean(env.anthropicApiKey),
+    groq: Boolean(env.groqApiKey),
     custom: Boolean(env.customAiApiKey && env.customAiBaseUrl),
   };
 }
