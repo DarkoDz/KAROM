@@ -58,9 +58,10 @@ export function loadEnv(): AppEnv {
 
   return {
     nodeEnv,
-    apiPort: Number(process.env.API_PORT || 4000),
-    apiBaseUrl: (process.env.API_BASE_URL || 'http://localhost:4000').replace(/\/+$/, ''),
-    webAppUrl: (process.env.WEB_APP_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+    // Hosting platforms such as FadeHost provide PORT dynamically.
+    apiPort: Number(process.env.PORT || process.env.API_PORT || 4000),
+    apiBaseUrl: (process.env.API_BASE_URL || 'http://localhost:4000').replace(/\\/+$/, ''),
+    webAppUrl: (process.env.WEB_APP_URL || 'http://localhost:5173').replace(/\\/+$/, ''),
     sqliteDbPath: resolveDbPath(process.env.SQLITE_DB_PATH),
     sessionSecret: resolveSecret(process.env.SESSION_SECRET, 'SESSION_SECRET', isProd),
     botApiSecret: resolveSecret(process.env.BOT_API_SECRET, 'BOT_API_SECRET', isProd),
