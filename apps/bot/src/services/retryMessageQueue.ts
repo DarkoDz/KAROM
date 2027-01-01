@@ -69,7 +69,9 @@ export class RetryMessageQueue<T> {
     } catch (error) {
       entry.attempts++;
       this.totalRetried++;
-      this.options.onError?.(error, entry.attempts);
+      try { this.options.onError?.(error, entry.attempts); } catch (callbackError) {
+        console.error('[message-queue] onError callback failed:', callbackError);
+      }
       const base = this.options.baseDelayMs ?? 1000;
       const max = this.options.maxDelayMs ?? 60_000;
       const delay = Math.min(max, base * 2 ** Math.min(entry.attempts - 1, 10));
