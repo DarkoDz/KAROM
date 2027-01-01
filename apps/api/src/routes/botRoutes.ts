@@ -347,8 +347,16 @@ export function createBotRoutes(deps: {
         });
         return;
       }
-      console.error('[bot-events] AI evaluation error:', err);
-      res.status(500).json({ error: err instanceof Error ? err.message : 'AI evaluation failed' });
+      const errorMessage = err instanceof Error ? err.message : 'AI evaluation failed';
+      console.error('[bot-events] AI evaluation error:', errorMessage);
+      // Preserve provider backpressure signals so the bot can cool down and retry
+      // queued messages instead of treating quota exhaustion as a completed review.
+      const providerRateLimited = /API error \(429\)/i.test(errorMessage);
+      const providerUnavailable = /API error \(503\)|overloaded|temporarily unavailable/i.test(errorMessage);
+      res.status(providerRateLimited ? 429 : providerUnavailable ? 503 : 500).json({
+        error: errorMessage,
+        retryable: providerRateLimited || providerUnavailable,
+      });
     }
   });
 
