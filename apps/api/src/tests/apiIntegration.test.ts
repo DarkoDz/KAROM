@@ -34,6 +34,7 @@ function makeTestEnv(dbPath: string): AppEnv {
     openaiApiKey: 'sk-test-never-leaked-secret',
     geminiApiKey: '',
     anthropicApiKey: '',
+    groqApiKey: '',
     customAiApiKey: '',
     customAiBaseUrl: '',
   };
