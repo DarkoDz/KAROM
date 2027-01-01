@@ -38,6 +38,7 @@ import {
   extractGuildMetadata,
   memberHasImmuneRole,
   notifyRoleOnAdminPunishment,
+  notifyRoleOnAdminPunishmentFailure,
   reverseDiscordPunishment,
   shouldMonitorChannel,
 } from './services/discordModerationExecutor.js';
@@ -681,7 +682,7 @@ async function processMessage(message: Message): Promise<void> {
       if (result.executeAction) {
         const guild = message.guild;
         const action = result.executeAction;
-        await runAndReportAction({
+        const actionOutcome = await runAndReportAction({
           client: apiClient,
           actionId: action.actionId,
           execute: () => executeDiscordPunishment(guild, {
@@ -698,6 +699,23 @@ async function processMessage(message: Message): Promise<void> {
             language: lang,
           }),
         });
+
+        if (!actionOutcome.success && message.member?.permissions.has(PermissionFlagsBits.Administrator)) {
+          void notifyRoleOnAdminPunishmentFailure(guild, {
+            discordUserId: message.author.id,
+            discordUsername: message.author.username,
+            caseNumber: c.caseNumber,
+            ruleCode: c.ruleCodeSnapshot,
+            ruleName: c.ruleNameSnapshot,
+            reason: action.reason,
+            actionType: action.actionType,
+            errorMessage: actionOutcome.errorMessage ?? 'Discord rejected the moderation action.',
+            channelId: message.channelId,
+            caseUrl: result.dashboardCaseUrl ?? null,
+          }).catch((err) => {
+            console.warn('[bot] Failed to notify admin role about unexecutable punishment:', err);
+          });
+        }
       }
 
       const shouldNotifyChannel =
