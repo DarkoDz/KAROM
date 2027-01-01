@@ -20,8 +20,8 @@ function resolveDbPath(raw: string | undefined): string {
 export interface AppEnv {
   nodeEnv: string;
   apiPort: number;
-    apiBaseUrl: (process.env.API_BASE_URL || 'http://localhost:4000').replace(/\/+$/, ''),
-    webAppUrl: (process.env.WEB_APP_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+  apiBaseUrl: string;
+  webAppUrl: string;
   sqliteDbPath: string;
   sessionSecret: string;
   botApiSecret: string;
