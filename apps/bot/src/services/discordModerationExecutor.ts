@@ -167,6 +167,70 @@ export async function notifyRoleOnAdminPunishment(
   return { notified: deliveredCount > 0, deliveredCount, recipientsCount: recipients.length };
 }
 
+
+export async function notifyRoleOnAdminPunishmentFailure(
+  guild: Guild,
+  params: {
+    discordUserId: string;
+    discordUsername: string;
+    caseNumber: string;
+    ruleCode: string;
+    ruleName: string;
+    reason: string;
+    actionType: string;
+    errorMessage: string;
+    channelId: string;
+    caseUrl?: string | null;
+  }
+): Promise<{ notified: boolean; deliveredCount: number; recipientsCount: number }> {
+  const targetMember = await guild.members.fetch(params.discordUserId).catch(() => null);
+  if (!targetMember || !targetMember.permissions.has(PermissionFlagsBits.Administrator)) {
+    return { notified: false, deliveredCount: 0, recipientsCount: 0 };
+  }
+
+  await guild.members.fetch().catch(() => null);
+  const recipients = Array.from(guild.members.cache.values()).filter(
+    (member) => !member.user.bot && member.roles.cache.has(ADMIN_NOTIFY_ROLE_ID)
+  );
+  if (recipients.length === 0) {
+    console.warn('[bot] No members found for admin-failure notification role', {
+      roleId: ADMIN_NOTIFY_ROLE_ID,
+      guildId: guild.id,
+    });
+    return { notified: false, deliveredCount: 0, recipientsCount: 0 };
+  }
+
+  const embed = new EmbedBuilder()
+    .setColor(0xef4444)
+    .setTitle(`⚠️ تعذّر تنفيذ عقوبة على إداري · ${params.caseNumber}`)
+    .setDescription('اكتشف KAROM مخالفة من عضو يمتلك صلاحية Administrator، لكن Discord رفض تنفيذ العقوبة عليه. يلزم تدخل الإدارة.')
+    .addFields(
+      { name: 'العضو المستهدف', value: `<@${params.discordUserId}> (${params.discordUsername})`, inline: true },
+      { name: 'القانون', value: `${params.ruleCode} — ${params.ruleName}`, inline: true },
+      { name: 'العقوبة المطلوبة', value: params.actionType, inline: true },
+      { name: 'سبب تعذّر التنفيذ', value: (params.errorMessage || 'سبب غير محدد').slice(0, 900), inline: false },
+      { name: 'تفاصيل المخالفة', value: (params.reason || '—').slice(0, 900), inline: false },
+      { name: 'القناة', value: `<#${params.channelId}>`, inline: true }
+    )
+    .setTimestamp();
+
+  if (params.caseUrl) {
+    embed.addFields({ name: 'رابط القضية', value: params.caseUrl.slice(0, 1000), inline: false });
+  }
+
+  let deliveredCount = 0;
+  for (const recipient of recipients) {
+    try {
+      await recipient.send({ embeds: [embed] });
+      deliveredCount++;
+    } catch (err) {
+      console.warn(`[bot] Failed to send admin enforcement-failure DM to ${recipient.id}:`, err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return { notified: deliveredCount > 0, deliveredCount, recipientsCount: recipients.length };
+}
+
 const ACTION_LABEL_KEYS: Record<string, TranslationKey> = {
   WARNING: 'bot.action.WARNING',
   DELETE_MESSAGE: 'bot.action.DELETE_MESSAGE',
