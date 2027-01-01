@@ -933,7 +933,6 @@ client.on(Events.GuildMemberAdd, async (member) => {
         });
       }
     }
-    }
   } catch (err) {
     console.warn('[bot] GuildMemberAdd handler error:', err instanceof Error ? err.message : err);
   }
