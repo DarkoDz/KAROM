@@ -349,6 +349,7 @@ export async function sendPublicModerationNotice(
     discordUsername?: string | null;
     actionType: string;
     reason: string;
+    ruleName?: string | null;
     durationMinutes?: number | null;
     caseNumber?: string | null;
     moderatorName?: string | null;
