@@ -284,6 +284,7 @@ export function buildPublicModerationCard(params: {
   discordUsername?: string | null;
   actionType: string;
   reason: string;
+  ruleName?: string | null;
   durationMinutes?: number | null;
   caseNumber?: string | null;
   timestamp?: Date;
