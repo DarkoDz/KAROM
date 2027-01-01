@@ -192,6 +192,47 @@ export class AiModerationEngine {
       };
     }
 
+    // Local deterministic pass: exact normalized matches against administrator-authored
+    // violation examples are queued for human review without calling an AI provider.
+    // Context-sensitive or approximate matches continue to Groq/other configured AI.
+    const normalizedIncoming = evasionAnalysis.compactText;
+    const localExampleMatch = normalizedIncoming.length >= 5
+      ? enabledRules.find((rule) =>
+          rule.examplesViolation.some((example) => {
+            const normalizedExample = analyzeTextEvasion(example).compactText;
+            return normalizedExample.length >= 5 && normalizedExample === normalizedIncoming;
+          })
+        )
+      : undefined;
+
+    if (localExampleMatch?.punishmentPolicy) {
+      const policy = localExampleMatch.punishmentPolicy;
+      const priorCount = input.countRecentViolations(localExampleMatch.id, policy.escalationWindowHours);
+      const resolved = resolveEffectivePunishment(policy, priorCount);
+      return {
+        outcome: 'VIOLATION_DETECTED',
+        evasionAnalysis,
+        promptInjectionReport,
+        promptVersion: PROMPT_VERSION,
+        decision: {
+          rule: localExampleMatch,
+          policy,
+          escalationLevel: resolved.escalationLevel,
+          effectiveAction: resolved.actionType,
+          effectiveDurationMinutes: resolved.durationMinutes,
+          deleteMessage: resolved.deleteMessage,
+          notifyUserDm: resolved.notifyUserDm,
+          requiresAdminApproval: true,
+          shouldAutoExecute: false,
+          caseStatus: 'PENDING_REVIEW',
+          actionTakenLabel: 'LOCAL_EXAMPLE_MATCH_PENDING_REVIEW',
+          confidenceScore: 0.9,
+          detectedLanguage: evasionAnalysis.detectedScript,
+          aiExplanation: 'Exact normalized match against an administrator-configured violation example. Queued for human review; no automatic action was taken.',
+        },
+      };
+    }
+
     const systemPrompt = this.buildSystemPrompt(
       enabledRules,
       input.aiConfig.detectionLanguage,
