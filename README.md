@@ -7,7 +7,7 @@ A production-oriented, full-stack AI moderation platform for a competitive Roblo
 ## Architecture
 
 1. **`packages/shared`**: Shared TypeScript domain types, Zod validation schemas, and Arabic/English anti-evasion text normalizer (`analyzeTextEvasion`, `computeTextSimilarity`).
-2. **`apps/api`**: Express + WebSocket + SSE Backend API, SQLite (`node:sqlite`) database with versioned SQL migrations, Discord OAuth2 + RBAC + CSRF security, AI Moderation Engine (`openai`, `gemini`, `anthropic`, `custom`), and Daily Report Scheduler.
+2. **`apps/api`**: Express + WebSocket + SSE Backend API, SQLite (`node:sqlite`) database with versioned SQL migrations, Discord OAuth2 + RBAC + CSRF security, AI Moderation Engine (`openai`, `gemini`, `anthropic`, `groq`, `custom`), and Daily Report Scheduler.
 3. **`apps/bot`**: Discord Gateway bot communicating strictly with the Backend API over authenticated HTTP & WebSocket (`x-bot-secret`), handling live message context buffers, spam detection, Discord timeouts/warnings/deletions/reversals, guild channel/role sync, and daily report publishing.
 4. **`apps/web`**: React + Vite + Tailwind dark charcoal administration control center (`Overview`, `Rules`, `Punishments`, `Cases`, `Reports`, `Discord Config`, `AI Engine`, `Security & Audit`).
 
@@ -67,7 +67,7 @@ Generate strong random 64-character hex strings for `SESSION_SECRET` and `BOT_AP
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-> **Security**: Never commit `.env`. API keys (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `CUSTOM_AI_API_KEY`) and `DISCORD_BOT_TOKEN` stay strictly on the server and are never sent to the browser.
+> **Security**: Never commit `.env`. API keys (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `GROQ_API_KEY`, `CUSTOM_AI_API_KEY`) and `DISCORD_BOT_TOKEN` stay strictly on the server and are never sent to the browser.
 
 ---
 
@@ -119,6 +119,7 @@ Configure at least one provider API key in `.env`:
 - **OpenAI**: set `OPENAI_API_KEY` (recommended model: `gpt-4o-mini` or `gpt-4.1-mini`)
 - **Google Gemini**: set `GEMINI_API_KEY` (recommended model: `gemini-2.5-flash`)
 - **Anthropic Claude**: set `ANTHROPIC_API_KEY` (recommended model: `claude-3-5-haiku-latest` or `claude-3-5-sonnet-latest`)
+- **Groq**: set `GROQ_API_KEY` (recommended model: `llama-3.3-70b-versatile`)
 - **Custom OpenAI-Compatible** (Groq, OpenRouter, vLLM, Ollama): set `CUSTOM_AI_API_KEY` and `CUSTOM_AI_BASE_URL`
 
 Select the active provider, model, confidence thresholds, language mode (`bilingual_ar_en`), and context window size from the **AI Engine** page on the dashboard.
