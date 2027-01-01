@@ -395,7 +395,9 @@ export async function sendPublicModerationNotice(
       const custom = buildCustomTemplateDiscordEmbed(template, {
         user: params.discordUsername ? `<@${params.discordUserId}> (${params.discordUsername})` : `<@${params.discordUserId}>`,
         case_number: params.caseNumber ?? '',
-        reason: params.reason,
+        // [reason] in the public embed should show the configured RULES name.
+        // The actual moderation/audit reason remains unchanged.
+        reason: params.ruleName?.trim() || params.reason,
         admin: params.moderatorName ?? '',
         server: guild.name,
         duration,
