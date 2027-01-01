@@ -39,7 +39,7 @@ export type AutoModMode =
   | 'review_required'
   | 'auto_enforce';
 
-export type AiProvider = 'openai' | 'gemini' | 'anthropic' | 'custom';
+export type AiProvider = 'openai' | 'gemini' | 'anthropic' | 'groq' | 'custom';
 
 export type DetectionLanguage = 'auto' | 'bilingual_ar_en' | 'en' | 'ar';
 
