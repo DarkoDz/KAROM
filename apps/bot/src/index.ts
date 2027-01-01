@@ -29,6 +29,7 @@ import {
 import { ChannelContextBuffer } from './services/contextBuffer.js';
 import { createHeartbeatLoop, stopBotTimers } from './services/heartbeatLoop.js';
 import { SpamDetector } from './services/spamDetector.js';
+import { RetryMessageQueue } from './services/retryMessageQueue.js';
 import {
   buildDailyReportEmbed,
   buildModerationLogEmbed,
@@ -51,7 +52,6 @@ const contextBuffer = new ChannelContextBuffer(30);
 const spamDetector = new SpamDetector();
 const processActionCommandOnce = createCommandOnce();
 const runNonActionCommand = createNonActionCommandRunner(32);
-const MAX_CONCURRENT_MESSAGES = 8;
 let activeMessages = 0;
 let skippedMessages = 0;
 let heartbeatLoop: ReturnType<typeof createHeartbeatLoop> | null = null;
@@ -97,6 +97,29 @@ const apiClient = new BackendApiClient(
   env.wsApiUrl,
   env.botApiSecret,
   handleCommand
+);
+
+const messageQueue = new RetryMessageQueue<Message>(
+  async (message) => {
+    activeMessages++;
+    try {
+      await processMessage(message);
+    } finally {
+      activeMessages--;
+    }
+  },
+  {
+    maxQueued: 5000,
+    baseDelayMs: 1000,
+    maxDelayMs: 60_000,
+    onError: (error, attempts) => {
+      console.error('[bot] Message remains queued for retry', {
+        attempts,
+        messageQueue: messageQueue.stats(),
+        error: error instanceof Error ? error.message : String(error),
+      });
+    },
+  }
 );
 
 async function sendModLogEmbed(
@@ -703,6 +726,7 @@ async function processMessage(message: Message): Promise<void> {
     }
   } catch (err) {
     console.error('[bot] Failed processing message event:', err);
+    throw err;
   }
 }
 
@@ -719,15 +743,14 @@ client.on(Events.MessageCreate, (message) => {
       })
       .catch(() => {});
   }
-  // Drop excess work instead of retaining messages in an unbounded queue.
-  if (activeMessages >= MAX_CONCURRENT_MESSAGES || apiClient.isAnalysisCoolingDown()) {
+  // Queue messages in arrival order; provider/network failures remain queued for retry.
+  if (!messageQueue.enqueue(message)) {
     skippedMessages++;
-    return;
+    console.error('[bot] Message queue is full; unable to accept message', {
+      messageId: message.id,
+      queued: messageQueue.stats().queued,
+    });
   }
-  activeMessages++;
-  void processMessage(message)
-    .catch((err) => console.error('[bot] Message processing failed:', err))
-    .finally(() => { activeMessages--; });
 });
 
 const memoryMonitor = setInterval(() => {
@@ -749,6 +772,7 @@ const memoryMonitor = setInterval(() => {
     arrayBuffersMiB: Math.round(mem.arrayBuffers / 1024 / 1024),
     activeMessages,
     skippedMessages,
+    messageQueue: messageQueue.stats(),
     contextChannels: contextBuffer.size(),
     spamMaps: spamDetector.sizes(),
     cachedCommands: processActionCommandOnce.size(),
