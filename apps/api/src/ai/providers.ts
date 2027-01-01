@@ -65,6 +65,17 @@ export class LiveAiProviderClient implements AiCompletionClient {
             signal: controller.signal,
           });
         }
+        case 'groq': {
+          if (!this.env.groqApiKey) throw new ProviderNotConfiguredError('groq');
+          return await this.callOpenAiCompatible({
+            baseUrl: 'https://api.groq.com/openai/v1',
+            apiKey: this.env.groqApiKey,
+            model: req.model,
+            systemPrompt: req.systemPrompt,
+            userPrompt: req.userPrompt,
+            signal: controller.signal,
+          });
+        }
         case 'anthropic': {
           if (!this.env.anthropicApiKey) throw new ProviderNotConfiguredError('anthropic');
           return await this.callAnthropic({
