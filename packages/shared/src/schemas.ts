@@ -45,7 +45,7 @@ export const autoModModeSchema = z.enum([
   'auto_enforce',
 ]);
 
-export const aiProviderSchema = z.enum(['openai', 'gemini', 'anthropic', 'custom']);
+export const aiProviderSchema = z.enum(['openai', 'gemini', 'anthropic', 'groq', 'custom']);
 export const detectionLanguageSchema = z.enum(['auto', 'bilingual_ar_en', 'en', 'ar']);
 export const evaluationScopeSchema = z.enum(['all_messages', 'smart_prefilter']);
 
