@@ -332,7 +332,7 @@ export function buildPublicModerationCard(params: {
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(details))
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
-        `**${reasonHeading}**\n${escapeMarkdown((params.reason || defaultReason).slice(0, 500))}`
+        `**${reasonHeading}**\n${escapeMarkdown((params.ruleName?.trim() || params.reason || defaultReason).slice(0, 500))}`
       )
     )
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
