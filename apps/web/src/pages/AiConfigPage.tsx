@@ -8,6 +8,7 @@ const PROVIDER_DEFAULT_MODELS: Record<AiProvider, string[]> = {
   openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1'],
   gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
   anthropic: ['claude-3-5-haiku-latest', 'claude-3-5-sonnet-latest'],
+  groq: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'qwen/qwen3-32b'],
   custom: ['llama-3.3-70b-versatile', 'qwen2.5-72b-instruct'],
 };
 
@@ -151,7 +152,7 @@ export function AiConfigPage() {
             <span>Server-Side Provider Key Status (Never Exposed to Browser)</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            {(['openai', 'gemini', 'anthropic', 'custom'] as AiProvider[]).map((prov) => {
+            {(['openai', 'gemini', 'anthropic', 'groq', 'custom'] as AiProvider[]).map((prov) => {
               const configured = Boolean(config.providerStatusMap?.[prov]);
               return (
                 <div
@@ -194,6 +195,7 @@ export function AiConfigPage() {
               <option value="openai">OpenAI</option>
               <option value="gemini">Google Gemini</option>
               <option value="anthropic">Anthropic Claude</option>
+              <option value="groq">Groq</option>
               <option value="custom">Custom OpenAI-Compatible</option>
             </select>
           </div>
