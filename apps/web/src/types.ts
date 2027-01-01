@@ -20,7 +20,7 @@ export type BotConnectionState = 'online' | 'offline' | 'reconnecting' | 'unknow
 export type SystemLanguage = 'ar' | 'en';
 
 export type AutoModMode = 'off' | 'monitor_only' | 'review_required' | 'auto_enforce';
-export type AiProvider = 'openai' | 'gemini' | 'anthropic' | 'custom';
+export type AiProvider = 'openai' | 'gemini' | 'anthropic' | 'groq' | 'custom';
 
 export interface EscalationStep {
   offenseCount: number;
