@@ -336,10 +336,13 @@ export function createBotRoutes(deps: {
     } catch (err) {
       if (err instanceof ProviderNotConfiguredError) {
         console.warn(`[ai] ${err.message}`);
-        res.json({
+        // Signal a retryable provider configuration failure to the bot queue.
+        // Do not acknowledge the message as processed while AI is unavailable.
+        res.status(503).json({
           processed: false,
           violation: false,
           aiConfigured: false,
+          retryable: true,
           error: err.message,
         });
         return;
