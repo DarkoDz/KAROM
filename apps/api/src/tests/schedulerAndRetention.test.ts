@@ -41,6 +41,7 @@ test('Scheduler generates timezone-aware daily reports once per day and purges e
     openaiApiKey: '',
     geminiApiKey: '',
     anthropicApiKey: '',
+    groqApiKey: '',
     customAiApiKey: '',
     customAiBaseUrl: '',
   };
