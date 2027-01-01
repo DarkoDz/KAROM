@@ -625,6 +625,7 @@ export async function executeDiscordPunishment(
       discordUsername: member?.user?.username ?? null,
       actionType: params.actionType,
       reason: params.reason,
+      ruleName: params.ruleName ?? null,
       durationMinutes: params.durationMinutes,
       caseNumber: params.caseNumber,
       moderatorName: params.moderatorName,
