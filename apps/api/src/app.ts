@@ -184,21 +184,21 @@ export function createApp(options: {
     })
   );
 
-  // Enforce multi-server isolation on any dashboard request specifying serverId
+  // Enforce multi-server isolation for explicit and default dashboard server scopes.
   const enforceServerIsolation: express.RequestHandler = (req, res, next) => {
     const requested =
       typeof req.query.serverId === 'string' && req.query.serverId.trim()
         ? req.query.serverId.trim()
         : typeof req.headers['x-server-id'] === 'string' && req.headers['x-server-id'].trim()
         ? req.headers['x-server-id'].trim()
-        : null;
-    if (requested && req.admin) {
-      const serverRole = authRepo.getRoleForServer(req.admin, requested);
-      if (!serverRole) {
-        res.status(403).json({ error: 'Access denied: you are not authorized for this Discord server.' });
-        return;
-      }
+        : configRepo.getPrimaryServerId(env.discordGuildId);
+
+    const serverRole = req.admin ? authRepo.getRoleForServer(req.admin, requested) : null;
+    if (!serverRole) {
+      res.status(403).json({ error: 'Access denied: you are not authorized for this Discord server.' });
+      return;
     }
+    req.serverRole = serverRole;
     next();
   };
 

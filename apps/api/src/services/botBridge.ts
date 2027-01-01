@@ -21,7 +21,7 @@ export class BotBridgeService {
   private wss: WebSocketServer | null = null;
   private pingTimer: NodeJS.Timeout | null = null;
   private readonly botSockets = new Map<string, Set<WebSocket>>();
-  private readonly sseClients = new Set<Response>();
+  private readonly sseClients = new Map<Response, string>();
 
   constructor(private readonly deps: BotBridgeDeps) {}
 
@@ -108,16 +108,22 @@ export class BotBridgeService {
     });
   }
 
-  public addSseClient(res: Response): void {
-    this.sseClients.add(res);
+  public addSseClient(res: Response, serverId: string): void {
+    this.sseClients.set(res, serverId);
     res.on('close', () => {
       this.sseClients.delete(res);
     });
   }
 
   public broadcastDashboardEvent(event: string, data: Record<string, unknown>): void {
-    const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-    for (const client of this.sseClients) {
+    const eventServerId = typeof data.serverId === 'string' ? data.serverId : null;
+    if (!eventServerId) return;
+    const payload = `event: ${event}
+data: ${JSON.stringify(data)}
+
+`;
+    for (const [client, serverId] of this.sseClients) {
+      if (serverId !== eventServerId) continue;
       try {
         client.write(payload);
       } catch {
@@ -173,7 +179,7 @@ export class BotBridgeService {
       clearInterval(this.pingTimer);
       this.pingTimer = null;
     }
-    for (const client of this.sseClients) {
+    for (const [client] of this.sseClients) {
       client.end();
     }
     this.sseClients.clear();

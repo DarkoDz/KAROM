@@ -64,14 +64,33 @@ export function createDashboardRoutes(deps: {
     return serverId;
   };
 
+  const canAccessServer = (
+    req: import('express').Request,
+    res: import('express').Response,
+    serverId: string,
+    allowedRoles?: string[]
+  ): boolean => {
+    const serverRole = req.admin ? deps.authRepo.getRoleForServer(req.admin, serverId) : null;
+    if (!serverRole || (allowedRoles && !allowedRoles.includes(serverRole))) {
+      res.status(404).json({ error: 'Resource not found.' });
+      return false;
+    }
+    return true;
+  };
+
   // --- Real-time Dashboard Event Stream (SSE) ---
   router.get('/stream', (req, res) => {
+    const serverId = getServerId(req);
+    if (!canAccessServer(req, res, serverId)) return;
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders();
-    res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
-    deps.botBridge.addSseClient(res);
+    res.write(`event: connected
+data: ${JSON.stringify({ ok: true, serverId })}
+
+`);
+    deps.botBridge.addSseClient(res, serverId);
   });
 
   // --- A. Overview ---
@@ -149,8 +168,8 @@ export function createDashboardRoutes(deps: {
       return;
     }
     const before = deps.ruleRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Rule not found' });
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
+      if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
       return;
     }
     try {
@@ -176,8 +195,8 @@ export function createDashboardRoutes(deps: {
 
   router.delete('/rules/:id', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const before = deps.ruleRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Rule not found' });
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
+      if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
       return;
     }
     deps.ruleRepo.deleteOrArchive(req.params.id);
@@ -197,6 +216,11 @@ export function createDashboardRoutes(deps: {
   });
 
   router.get('/rules/:id/versions', (req, res) => {
+    const rule = deps.ruleRepo.getById(req.params.id);
+    if (!rule || !canAccessServer(req, res, rule.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Rule not found' });
+      return;
+    }
     const versions = deps.ruleRepo.getVersions(req.params.id);
     res.json({ versions });
   });
@@ -362,8 +386,8 @@ export function createDashboardRoutes(deps: {
       return;
     }
     const before = deps.policyRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Punishment policy not found' });
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
+      if (!res.headersSent) res.status(404).json({ error: 'Punishment policy not found' });
       return;
     }
     const policy = deps.policyRepo.update(req.params.id, parsed.data);
@@ -385,8 +409,8 @@ export function createDashboardRoutes(deps: {
 
   router.delete('/punishments/:id', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const before = deps.policyRepo.getById(req.params.id);
-    if (!before) {
-      res.status(404).json({ error: 'Punishment policy not found' });
+    if (!before || !canAccessServer(req, res, before.serverId, ['OWNER', 'ADMIN'])) {
+      if (!res.headersSent) res.status(404).json({ error: 'Punishment policy not found' });
       return;
     }
     try {
@@ -427,8 +451,8 @@ export function createDashboardRoutes(deps: {
 
   router.get('/cases/:id', (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId)) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
     const actions = deps.caseRepo.listActionsForCase(moderationCase.id);
@@ -438,8 +462,8 @@ export function createDashboardRoutes(deps: {
 
   router.post('/cases/:id/review', deps.requireRole('OWNER', 'ADMIN', 'MODERATOR'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId, ['OWNER', 'ADMIN', 'MODERATOR'])) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
     const parsed = reviewCaseSchema.safeParse(req.body);
@@ -606,8 +630,8 @@ export function createDashboardRoutes(deps: {
 
   router.post('/cases/:id/reverse', deps.requireRole('OWNER', 'ADMIN'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId, ['OWNER', 'ADMIN'])) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
 
@@ -666,8 +690,8 @@ export function createDashboardRoutes(deps: {
 
   router.post('/cases/:id/notes', deps.requireRole('OWNER', 'ADMIN', 'MODERATOR'), (req, res) => {
     const moderationCase = deps.caseRepo.getById(req.params.id);
-    if (!moderationCase) {
-      res.status(404).json({ error: 'Case not found' });
+    if (!moderationCase || !canAccessServer(req, res, moderationCase.serverId, ['OWNER', 'ADMIN', 'MODERATOR'])) {
+      if (!res.headersSent) res.status(404).json({ error: 'Case not found' });
       return;
     }
     const parsed = createCaseNoteSchema.safeParse(req.body);
