@@ -32,6 +32,7 @@ function makeEnv(dbPath: string): AppEnv {
     openaiApiKey: '',
     geminiApiKey: '',
     anthropicApiKey: '',
+    groqApiKey: '',
     customAiApiKey: '',
     customAiBaseUrl: '',
   };
