@@ -336,3 +336,34 @@ test('AI Engine rejects hallucinated rule IDs not present in configured server r
   assert.equal(result.outcome, 'NO_VIOLATION');
   assert.ok(result.reason?.includes('rejected by strict policy guard'));
 });
+
+
+test('local exact configured violation example is queued for human review without AI call', async () => {
+  const engine = new AiModerationEngine({
+    async completeJson() {
+      throw new Error('AI provider must not be called for exact local rule example matches');
+    },
+  });
+  const result = await engine.evaluateMessage({
+    serverId: '111111111111111111',
+    discordUserId: '999',
+    discordUsername: 'TestPlayer',
+    channelId: 'ch-1',
+    channelName: 'match-chat',
+    messageId: 'msg-local-1',
+    content: 'Direct insult',
+    contextMessages: [],
+    aiConfig: mockAiConfig,
+    botConfig: mockBotConfig,
+    activeRules,
+    countRecentViolations: () => 0,
+  });
+
+  assert.equal(result.outcome, 'VIOLATION_DETECTED');
+  assert.ok(result.decision);
+  assert.equal(result.decision.rule.ruleCode, 'R-001');
+  assert.equal(result.decision.requiresAdminApproval, true);
+  assert.equal(result.decision.shouldAutoExecute, false);
+  assert.equal(result.decision.caseStatus, 'PENDING_REVIEW');
+  assert.equal(result.decision.actionTakenLabel, 'LOCAL_EXAMPLE_MATCH_PENDING_REVIEW');
+});
